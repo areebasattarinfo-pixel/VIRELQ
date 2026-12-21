@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: VIRELQ
+    orgId: 1
+    folder: VIRELQ
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false

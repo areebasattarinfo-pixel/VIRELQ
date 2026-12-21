@@ -1,0 +1,20 @@
+
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+.next/
+node_modules/
+frontend/.next/
+frontend/node_modules/
+data/raw/*
+!data/raw/.gitkeep
+
+# Ignore local inbox files and generated frontend build
+data/inbox/*
+!data/inbox/.gitkeep
+frontend/dist/
+.gitignore.backup

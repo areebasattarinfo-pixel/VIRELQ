@@ -1,0 +1,13 @@
+
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+pika
+redis
+httpx
+pandas
+python-dotenv
+prometheus-client
+pydantic-settings
+tenacity
