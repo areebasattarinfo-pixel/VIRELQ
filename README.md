@@ -179,7 +179,7 @@ VIRELQ_FINAL/
 
 ```bash
 git clone https://github.com/areebasattarinfo-pixel/VIRELQ.git
-cd VIRELQ_FINAL
+cd VIRELQ
 ```
 
 ### Step 2: Configure Environment Variables
@@ -265,7 +265,7 @@ The test suite covers:
 - Worker retry and acknowledgement behavior.
 - Dead Letter Queue handling using mocked components.
 
-Note: Replay-safety and worker-recovery unit tests use mocked components. They are not full live PostgreSQL or RabbitMQ integration tests.
+Note: Replay-safety and worker-recovery unit tests use mocked components. Separate live PostgreSQL duplicate-prevention verification has also been completed.
 
 ### Live System Verification
 
@@ -283,10 +283,42 @@ The following checks have been performed:
 - Raw-data staging inspection.
 - Successful frontend production build.
 
+### Live PostgreSQL Duplicate-Prevention Verification
+
+A controlled test was performed directly against the running PostgreSQL database using an isolated test record.
+
+The same energy reading was inserted twice using the worker's `save_rows()` function and PostgreSQL conflict handling.
+
+**Test results:**
+
+| Verification | Result |
+|---|---:|
+| First insertion | 1 |
+| Second insertion of the same record | 0 |
+| Records remaining after replay | 1 |
+| Test record cleanup | Successful |
+
+The test confirmed that the PostgreSQL unique constraint and `ON CONFLICT DO NOTHING` behavior prevent duplicate insertion.
+
+Database record counts were also checked before and after the test:
+
+| Database Table | Before | After |
+|---|---:|---:|
+| `energy_readings` | 14 | 14 |
+| `solar_readings` | 14 | 14 |
+| `weather_readings` | 144 | 144 |
+| `solar_reference` | 8,760 | 8,760 |
+| `processed_batches` | 36 | 36 |
+
+All record counts remained unchanged after test cleanup.
+
+This verifies database-level duplicate prevention using a live PostgreSQL connection. It does not represent a complete end-to-end RabbitMQ-to-worker batch replay test.
+
 ### Remaining Integration Verification
 
-- Actual PostgreSQL replay-safety verification with repeated real batch data.
 - Live retry and Dead Letter Queue integration verification.
+- End-to-end batch replay through the RabbitMQ worker pipeline.
+- Worker process crash-recovery verification.
 - Final end-to-end demonstration and submission checks.
 
 Replay and publishing helper scripts can enqueue batches again. Use them only with controlled test data and after checking their effects.
@@ -317,12 +349,16 @@ VIRELQ has implemented its main distributed energy monitoring and data processin
 - Successful live RabbitMQ connection recovery test.
 - Four Prometheus targets reporting UP.
 - Successful frontend production build.
+- Live PostgreSQL duplicate-prevention test passed.
+- Test record cleanup completed successfully.
+- Database record counts remained unchanged after replay testing.
 - Database and raw-data verification completed.
 
 ### Remaining Work
 
-- Live PostgreSQL replay-safety integration test.
 - Live retry and Dead Letter Queue integration test.
+- End-to-end batch replay through the worker pipeline.
+- Worker process crash-recovery verification.
 - Final end-to-end demonstration.
 - Final submission documentation and viva preparation.
 
