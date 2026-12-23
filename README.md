@@ -72,18 +72,33 @@ Database uniqueness constraints and conflict-safe inserts support duplicate prev
 
 ## 6. Fault Tolerance and Reliability
 
-The pipeline includes the following mechanisms:
+The pipeline includes the following reliability mechanisms:
 
 - Durable RabbitMQ queues.
 - Persistent message delivery.
-- Worker prefetch configuration.
-- Three total processing attempts before Dead Letter Queue handling.
+- Worker prefetch configuration (`prefetch_count=1`).
 - Retry queue with delayed redelivery.
-- Database conflict handling for duplicate records.
-- Batch status tracking.
-- Pending batch recovery.
-- Worker restart policies through Docker Compose.
+- Maximum of three processing attempts.
+- Dead Letter Queue handling after retry exhaustion.
+- Database conflict handling for duplicate prevention.
+- Batch status tracking and pending batch recovery.
+- Three worker replicas managed through Docker Compose.
+- RabbitMQ connection error handling with a five-second reconnect delay.
 - Shared raw staging for worker access.
+
+### Live Worker Reconnection Verification
+
+A controlled RabbitMQ connection-disconnection test was performed on Worker 1.
+
+- The original RabbitMQ connection was closed.
+- Worker 1 detected the connection error.
+- The worker waited five seconds before retrying.
+- A new RabbitMQ connection was established successfully.
+- Worker 2 and Worker 3 remained connected.
+- The main queue returned to three active consumers.
+- Ready and unacknowledged messages remained at zero.
+
+This verifies RabbitMQ connection recovery. It does not establish automatic recovery from every possible worker process crash.
 
 ## 7. Dashboard and Monitoring
 
@@ -163,7 +178,7 @@ VIRELQ_FINAL/
 ### Step 1: Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/areebasattarinfo-pixel/VIRELQ.git
 cd VIRELQ_FINAL
 ```
 
@@ -229,33 +244,89 @@ This stops containers without deleting persistent database and monitoring volume
 
 ## 11. Verification and Testing
 
-The project includes helper scripts for:
+The project includes automated unit tests and manual integration checks.
 
-- Database record and batch-status verification.
-- CSV raw-data inspection.
-- Parallel batch publishing.
-- Batch replay.
-- WebSocket event reception.
-- Dead Letter Queue replay.
+### Automated Unit Tests
 
-These scripts support manual verification of the pipeline. Replay and publishing scripts can enqueue existing batches again and should be used carefully.
+Run the test suite from the project root:
+
+```bash
+python -m pytest -q
+```
+
+Latest verified result: **12 tests passed**.
+
+The test suite covers:
+
+- Timestamp parsing and data transformations.
+- Energy, solar and weather data transformations.
+- Duplicate-prevention SQL behavior.
+- Replay-safety logic using mocked database operations.
+- Worker retry and acknowledgement behavior.
+- Dead Letter Queue handling using mocked components.
+
+Note: Replay-safety and worker-recovery unit tests use mocked components. They are not full live PostgreSQL or RabbitMQ integration tests.
+
+### Live System Verification
+
+The following checks have been performed:
+
+- Three worker replicas running simultaneously.
+- Three active RabbitMQ consumers on the main queue.
+- Controlled RabbitMQ connection closure and successful worker reconnection.
+- Five-second reconnect delay verified through worker logs.
+- Other two workers remained connected during the reconnect test.
+- Zero ready and unacknowledged main-queue messages after reconnection.
+- Prometheus reporting all three workers and RabbitMQ exporter as UP.
+- Redis Pub/Sub event delivery to the frontend through WebSockets.
+- PostgreSQL table, record and batch-status inspection.
+- Raw-data staging inspection.
+- Successful frontend production build.
+
+### Remaining Integration Verification
+
+- Actual PostgreSQL replay-safety verification with repeated real batch data.
+- Live retry and Dead Letter Queue integration verification.
+- Final end-to-end demonstration and submission checks.
+
+Replay and publishing helper scripts can enqueue batches again. Use them only with controlled test data and after checking their effects.
 
 ## 12. Project Status
 
-The platform has been implemented with its main distributed processing components, database, dashboard and monitoring infrastructure.
+VIRELQ has implemented its main distributed energy monitoring and data processing components.
 
-Previously performed verification includes:
+### Implemented Components
 
+- Multi-source data ingestion pipeline.
+- Raw data staging and batch tracking.
+- RabbitMQ message processing.
+- Three worker replicas.
+- PostgreSQL data storage.
+- Redis Pub/Sub and FastAPI WebSockets.
+- Energy Intelligence and Solar Monitoring dashboard.
+- Prometheus metrics and Grafana monitoring.
+- Duplicate-prevention logic.
+- Retry and Dead Letter Queue mechanisms.
+- RabbitMQ connection recovery with a five-second retry delay.
+
+### Verified Results
+
+- 12 automated unit tests passed.
+- Three worker replicas running.
+- Three active RabbitMQ consumers.
+- Successful live RabbitMQ connection recovery test.
+- Four Prometheus targets reporting UP.
 - Successful frontend production build.
-- Three running worker replicas.
-- Database table and record verification.
-- Raw-data preservation checks.
-- Duplicate-safe batch replay.
-- Redis-to-WebSocket event delivery.
-- Prometheus worker and RabbitMQ metric collection.
-- Grafana dashboard provisioning.
+- Database and raw-data verification completed.
 
-Further automated test coverage and final submission documentation remain part of the project completion process.
+### Remaining Work
+
+- Live PostgreSQL replay-safety integration test.
+- Live retry and Dead Letter Queue integration test.
+- Final end-to-end demonstration.
+- Final submission documentation and viva preparation.
+
+The project is an individual academic project. Its remaining work focuses on integration verification and final submission preparation.
 
 ---
 
