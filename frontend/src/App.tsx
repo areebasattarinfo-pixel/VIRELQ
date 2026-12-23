@@ -25,8 +25,8 @@ import './App.css'
 type Overview = {
   site_id: string
   energy_consumption_total: number
-  solar_generation_total: number
-  renewable_share: number
+  solar_generation_total: number | null
+  renewable_share: number | null
   peak_demand: number
   batch_status: Record<string, number>
 }
@@ -199,24 +199,26 @@ function App() {
   const chartAreaPath = chartPath
     ? `${chartPath} L720 190 L0 190 Z`
     : ''
-
   const metricCards = [
     {
-      label: 'ENERGY CONSUMPTION',
+      label: 'AGGREGATED POWER READINGS',
       value: overview ? number(overview.energy_consumption_total, 1) : '—',
-      unit: 'sum of kW readings',
+      unit: 'summed kW samples',
       icon: Zap,
     },
     {
-      label: 'SOLAR GENERATION',
-      value: overview ? number(overview.solar_generation_total, 1) : '—',
-      unit: 'kWh',
+      label: 'LATEST SOLAR ENERGY READING',
+      value:
+        overview?.solar_generation_total != null
+          ? number(overview.solar_generation_total, 1)
+          : '—',
+      unit: 'kWh · latest recorded value',
       icon: Sun,
     },
     {
       label: 'RENEWABLE SHARE',
-      value: overview ? number(overview.renewable_share, 1) : '—',
-      unit: '%',
+      value: 'N/A',
+      unit: 'Insufficient compatible energy data',
       icon: Leaf,
     },
     {
@@ -378,11 +380,11 @@ function App() {
 
             <section className="panel solar-panel">
               <div className="panel-heading">
-                <div><div className="panel-kicker">RENEWABLE ENERGY</div><h3>Solar Generation</h3></div>
+                <div><div className="panel-kicker">SOLAR MONITORING</div><h3>Latest Solar Reading</h3></div>
                 <div className="solar-icon"><Sun size={21} /></div>
               </div>
               <div className="solar-total">{overview ? number(overview.solar_generation_total, 1) : '—'} <small>kWh</small></div>
-              <div className="solar-caption"><span className="online-dot" />Stored solar energy total</div>
+              <div className="solar-caption"><span className="online-dot" />Latest recorded energy reading</div>
               <div className="solar-visual">
                 <div className="sun-orbit"><Sun size={36} strokeWidth={1.3} /></div>
                 <div className="solar-bar">

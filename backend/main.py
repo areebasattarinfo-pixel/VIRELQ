@@ -59,8 +59,6 @@ async def health():
         return {"status": "healthy", "redis": "connected"}
     except redis.RedisError:
         return {"status": "unhealthy", "redis": "disconnected"}
-
-
 @app.get("/api/overview")
 def overview():
     with SessionLocal() as db:
@@ -69,9 +67,11 @@ def overview():
             func.coalesce(func.max(EnergyReading.consumption_kw), 0),
         ).one()
 
-        solar = db.query(
-            func.coalesce(func.sum(SolarReading.energy_kwh), 0),
-        ).scalar()
+        latest_solar = (
+            db.query(SolarReading)
+            .order_by(desc(SolarReading.timestamp))
+            .first()
+        )
 
         batches = db.query(
             ProcessedBatch.status,
@@ -79,18 +79,16 @@ def overview():
         ).group_by(ProcessedBatch.status).all()
 
         total_energy = float(energy[0])
-        solar_generation = float(solar or 0)
-
-        renewable_share = (
-            solar_generation / total_energy * 100
-            if total_energy > 0 else 0
-        )
 
         return {
             "site_id": settings.site_id,
             "energy_consumption_total": round(total_energy, 2),
-            "solar_generation_total": round(solar_generation, 2),
-            "renewable_share": round(renewable_share, 2),
+            "solar_generation_total": (
+                round(float(latest_solar.energy_kwh), 2)
+                if latest_solar and latest_solar.energy_kwh is not None
+                else None
+            ),
+            "renewable_share": None,
             "peak_demand": round(float(energy[1]), 2),
             "batch_status": {
                 status: count for status, count in batches
