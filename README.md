@@ -314,9 +314,46 @@ All record counts remained unchanged after test cleanup.
 
 This verifies database-level duplicate prevention using a live PostgreSQL connection. It does not represent a complete end-to-end RabbitMQ-to-worker batch replay test.
 
+### Live RabbitMQ Retry and Dead Letter Queue Verification
+
+A controlled failure test was performed using an isolated test batch with an intentionally missing raw data file.
+
+**Test Batch ID:** `VIRELQ_DLQ_TEST_20261223_01`
+
+The worker attempted to process the batch three times.
+
+**Processing results:**
+
+| Attempt | Worker | Result |
+|---|---|---|
+| 1 | Worker 1 | Failed and sent to retry queue |
+| 2 | Worker 2 | Failed and sent to retry queue |
+| 3 | Worker 3 | Failed and moved to DLQ |
+
+The worker logs confirmed:
+
+- The missing raw file was detected.
+- The first processing attempt failed and triggered retry.
+- The second processing attempt failed and triggered retry.
+- The third processing attempt failed and moved the message to the Dead Letter Queue.
+- A `batch.failed` event was published.
+
+**RabbitMQ queue verification after the test:**
+
+| Queue | Ready Messages | Unacknowledged |
+|---|---:|---:|
+| Main Queue | 0 | 0 |
+| Retry Queue | 0 | 0 |
+| Dead Letter Queue | 2 | 0 |
+
+The Dead Letter Queue contained one previously existing historical message and the newly generated test message.
+
+The historical message was preserved. No queue purge or manual replay was performed.
+
+This test verifies the live retry and Dead Letter Queue flow using RabbitMQ and all three worker replicas.
+
 ### Remaining Integration Verification
 
-- Live retry and Dead Letter Queue integration verification.
 - End-to-end batch replay through the RabbitMQ worker pipeline.
 - Worker process crash-recovery verification.
 - Final end-to-end demonstration and submission checks.
@@ -352,11 +389,14 @@ VIRELQ has implemented its main distributed energy monitoring and data processin
 - Live PostgreSQL duplicate-prevention test passed.
 - Test record cleanup completed successfully.
 - Database record counts remained unchanged after replay testing.
+- Live RabbitMQ retry and Dead Letter Queue test passed.
+- Three processing attempts verified across three workers.
+- Test message successfully moved to the Dead Letter Queue.
+- Main and retry queues had zero ready and unacknowledged messages after testing.
 - Database and raw-data verification completed.
 
 ### Remaining Work
 
-- Live retry and Dead Letter Queue integration test.
 - End-to-end batch replay through the worker pipeline.
 - Worker process crash-recovery verification.
 - Final end-to-end demonstration.
