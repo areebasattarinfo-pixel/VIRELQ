@@ -325,32 +325,44 @@ def on_message(channel, method, properties, body):
         )
         worker_busy.dec()
 
+
 def start_worker():
     start_http_server(8001)
 
-    connection = get_connection()
-    channel = connection.channel()
+    while True:
+        connection = None
 
-# Confirm retry and DLQ messages before acknowledging originals.
-    channel.confirm_delivery()
+        try:
+            print("[WORKER] Connecting to RabbitMQ...")
 
-    channel.basic_qos(prefetch_count=1)
-    channel.basic_consume(
-        queue=MAIN_QUEUE,
-        on_message_callback=on_message,
-    )
+            connection = get_connection()
+            channel = connection.channel()
 
-    print("[WORKER] VIRELQ worker started.")
-    print("[WORKER] Waiting for batches...")
+            channel.confirm_delivery()
+            channel.basic_qos(prefetch_count=1)
 
-    try:
-        channel.start_consuming()
-    except KeyboardInterrupt:
-        print("\n[WORKER] Stopping...")
-        channel.stop_consuming()
-    finally:
-        if connection.is_open:
-            connection.close()
+            channel.basic_consume(
+                queue=MAIN_QUEUE,
+                on_message_callback=on_message,
+            )
+
+            print("[WORKER] VIRELQ worker started.")
+            print("[WORKER] Waiting for batches...")
+
+            channel.start_consuming()
+
+        except KeyboardInterrupt:
+            print("\n[WORKER] Stopping...")
+            break
+
+        except (pika.exceptions.AMQPError, OSError) as error:
+            print(f"[WORKER] RabbitMQ connection error: {error}")
+            print("[WORKER] Retrying in 5 seconds...")
+            time.sleep(5)
+
+        finally:
+            if connection is not None and connection.is_open:
+                connection.close()
 
 
 if __name__ == "__main__":
