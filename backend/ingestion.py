@@ -87,7 +87,7 @@ def save_raw_batch(source, data_type, raw_bytes, extension, record_count):
         raise
 
     # Publish batch metadata to RabbitMQ after raw data is saved.
-        publish_batch(metadata)
+    publish_batch(metadata)
 
     print(
         f"[INGESTED] {source} | {data_type} | "
