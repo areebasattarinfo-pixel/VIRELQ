@@ -275,6 +275,10 @@ The following checks have been performed:
 - Three active RabbitMQ consumers on the main queue.
 - Controlled RabbitMQ connection closure and successful worker reconnection.
 - Five-second reconnect delay verified through worker logs.
+- Live worker process crash-recovery test: Worker 1's actual Python process was terminated from the Docker Desktop WSL host.
+- Docker automatically restarted Worker 1 using the `unless-stopped` restart policy.
+- Worker 1 restart count increased from 0 to 1.
+- Worker 1 returned to running state while Workers 2 and 3 remained running.
 - Other two workers remained connected during the reconnect test.
 - Zero ready and unacknowledged main-queue messages after reconnection.
 - Prometheus reporting all three workers and RabbitMQ exporter as UP.
@@ -355,7 +359,6 @@ This test verifies the live retry and Dead Letter Queue flow using RabbitMQ and 
 ### Remaining Integration Verification
 
 - End-to-end batch replay through the RabbitMQ worker pipeline.
-- Worker process crash-recovery verification.
 - Final end-to-end demonstration and submission checks.
 
 Replay and publishing helper scripts can enqueue batches again. Use them only with controlled test data and after checking their effects.
